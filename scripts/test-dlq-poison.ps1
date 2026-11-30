@@ -11,7 +11,7 @@
 # ==============================================================================
 
 param (
-    [string]$Profile     = "tvc-dev",
+    [string]$Profile     = "",
     [string]$Region      = "ap-southeast-1",
     [string]$JobsQueue   = "tvc-dev-jobs",
     [string]$DlqQueue    = "tvc-dev-jobs-dlq",
@@ -20,9 +20,15 @@ param (
 
 $ErrorActionPreference = "Stop"
 
+$ProfileArgs = @()
+if ($Profile -and $Profile -ne "") {
+    $ProfileArgs = @("--profile", $Profile)
+}
+
 Write-Host "==================================================" -ForegroundColor Yellow
 Write-Host " KIỂM THỬ POISON MESSAGE & DLQ TRÊN AWS CLOUD THẬT" -ForegroundColor Yellow
-Write-Host " Profile: $Profile | Region: $Region" -ForegroundColor Yellow
+Write-Host " Region: $Region | Jobs Queue: $JobsQueue | DLQ: $DlqQueue" -ForegroundColor Yellow
+if ($Profile) { Write-Host " Profile: $Profile" -ForegroundColor Yellow }
 Write-Host "==================================================" -ForegroundColor Yellow
 
 $JobId   = "job_poison_" + [System.Guid]::NewGuid().ToString().Substring(0, 8)
@@ -31,8 +37,8 @@ $Now     = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 $FakeKey = "chaos-poison-test/non-existent-video.mp4"
 
 # 1. Lấy URL của Jobs Queue và DLQ
-$JobsUrl = aws sqs get-queue-url --queue-name $JobsQueue --region $Region --profile $Profile --query "QueueUrl" --output text
-$DlqUrl  = aws sqs get-queue-url --queue-name $DlqQueue --region $Region --profile $Profile --query "QueueUrl" --output text
+$JobsUrl = aws sqs get-queue-url --queue-name $JobsQueue --region $Region @ProfileArgs --query "QueueUrl" --output text
+$DlqUrl  = aws sqs get-queue-url --queue-name $DlqQueue --region $Region @ProfileArgs --query "QueueUrl" --output text
 
 Write-Host "[1/4] Ghi nhận bản ghi PENDING giả định vào DynamoDB..." -ForegroundColor Cyan
 $DdbJson = @"
@@ -42,14 +48,14 @@ $TempDdbFile = [System.IO.Path]::GetTempFileName()
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($TempDdbFile, $DdbJson, $Utf8NoBom)
 $TempDdbUri = "file://" + ($TempDdbFile -replace '\\', '/')
-aws dynamodb put-item --table-name tvc-dev-videos --item $TempDdbUri --region $Region --profile $Profile | Out-Null
+aws dynamodb put-item --table-name tvc-dev-videos --item $TempDdbUri --region $Region @ProfileArgs | Out-Null
 Remove-Item -Force $TempDdbFile
 
 Write-Host "[2/4] Gửi Poison Message vào hàng đợi SQS: $JobsQueue..." -ForegroundColor Cyan
 $MsgBody = @"
 {"schemaVersion":1,"jobId":"$JobId","videoId":"$VideoId","projectId":"prj_poison_test","inputKey":"$FakeKey"}
 "@
-aws sqs send-message --queue-url $JobsUrl --message-body $MsgBody --region $Region --profile $Profile | Out-Null
+aws sqs send-message --queue-url $JobsUrl --message-body $MsgBody --region $Region @ProfileArgs | Out-Null
 Write-Host "  -> Đã gửi thành công Poison Job ($JobId)!" -ForegroundColor Green
 
 Write-Host "[3/4] Đang theo dõi quá trình retry của Worker (tối đa 3 lần) và chuyển vào DLQ..." -ForegroundColor Cyan
@@ -58,7 +64,7 @@ Write-Host "  (Quá trình có thể mất từ 1-3 phút do Visibility Timeout)
 $InDlq = $false
 for ($attempt = 1; $attempt -le 20; $attempt++) {
     Start-Sleep -Seconds 10
-    $DlqAttrs = aws sqs get-queue-attributes --queue-url $DlqUrl --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --region $Region --profile $Profile | ConvertFrom-Json
+    $DlqAttrs = aws sqs get-queue-attributes --queue-url $DlqUrl --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --region $Region @ProfileArgs | ConvertFrom-Json
     $DlqCount = [int]$DlqAttrs.Attributes.ApproximateNumberOfMessages
     
     $TimeStr = (Get-Date).ToString("HH:mm:ss")
@@ -78,7 +84,7 @@ if (-not $InDlq) {
 
 Write-Host "[4/4] Kiểm tra trạng thái CloudWatch Alarm: $AlarmName..." -ForegroundColor Cyan
 Start-Sleep -Seconds 15
-$AlarmState = aws cloudwatch describe-alarms --alarm-names $AlarmName --region $Region --profile $Profile --query "MetricAlarms[0].StateValue" --output text
+$AlarmState = aws cloudwatch describe-alarms --alarm-names $AlarmName --region $Region @ProfileArgs --query "MetricAlarms[0].StateValue" --output text
 Write-Host "  -> Trạng thái Alarm hiện tại: $AlarmState" -ForegroundColor Green
 
 Write-Host "==================================================" -ForegroundColor Yellow

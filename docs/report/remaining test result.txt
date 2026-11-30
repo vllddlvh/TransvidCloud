@@ -8,14 +8,37 @@ Terminating EC2 instance: i-0faff3b94bd50029f
 At 2026-11-12T16:06:19Z an instance was taken out of service in response to an EC2 health check indicating it has been terminated or stopped.
 -4.2:Máy ảo worker vẫn handle được khi test bơm 20 jobs vào sqs chưa có hiện tượng scale out và chưa có chính sách tự động SG hiện tại chưa được gắn chính sách tự động (Scaling Policy)
 
-  Tôi vừa kiểm tra cấu hình ASG qua lệnh:
+PS D:\TransvidCloud>  .\scripts\publish-backlog-metric.ps1 -IntervalSec 15                          
+==================================================
+ TIỆN ÍCH METRICPUB: ĐO & CÔNG BỐ BACKLOGPERINSTANCE
+ Profile: tvc-dev | Region: ap-southeast-1
+ ASG: tvc-dev-worker-asg | Queue: tvc-dev-jobs
+==================================================
+[2026-11-14 19:27:34] Backlog: 0 | Workers:  | BacklogPerInstance: 0 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:27:56] Backlog: 0 | Workers:  | BacklogPerInstance: 0 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:28:18] Backlog: 2 | Workers:  | BacklogPerInstance: 2 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:28:40] Backlog: 0 | Workers:  | BacklogPerInstance: 0 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:29:03] Backlog: 8 | Workers:  | BacklogPerInstance: 8 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:29:27] Backlog: 11 | Workers:  | BacklogPerInstance: 11 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:29:49] Backlog: 15 | Workers:  | BacklogPerInstance: 15 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:30:11] Backlog: 17 | Workers:  | BacklogPerInstance: 17 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:30:35] Backlog: 19 | Workers:  | BacklogPerInstance: 19 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:30:57] Backlog: 17 | Workers:  | BacklogPerInstance: 17 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:31:20] Backlog: 17 | Workers:  | BacklogPerInstance: 17 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:31:42] Backlog: 15 | Workers:  | BacklogPerInstance: 15 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:32:05] Backlog: 14 | Workers:  | BacklogPerInstance: 14 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:32:27] Backlog: 11 | Workers:  | BacklogPerInstance: 11 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:32:50] Backlog: 12 | Workers:  | BacklogPerInstance: 12 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:33:14] Backlog: 9 | Workers:  | BacklogPerInstance: 9 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:33:37] Backlog: 6 | Workers:  | BacklogPerInstance: 6 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:33:59] Backlog: 4 | Workers:  | BacklogPerInstance: 4 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:34:21] Backlog: 2 | Workers:  | BacklogPerInstance: 2 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:34:45] Backlog: 1 | Workers:  | BacklogPerInstance: 1 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:35:08] Backlog: 1 | Workers:  | BacklogPerInstance: 1 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:35:31] Backlog: 0 | Workers:  | BacklogPerInstance: 0 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:35:54] Backlog: 0 | Workers:  | BacklogPerInstance: 0 -> Đã đẩy lên CloudWatch
+[2026-11-14 19:36:17] Backlog: 0 | Workers:  | BacklogPerInstance: 0 -> Đã đẩy lên CloudWatch
 
-    aws autoscaling describe-policies --auto-scaling-group-name tvc-dev-worker-asg
-
-  Kết quả trả về: "ScalingPolicies": [] (danh sách chính sách co giãn tự động đang trống).
-
-  • Thực tế cấu hình hiện tại: Nhóm cấu hình trong Terraform là ASG với min_size = 0, max_size = 3, desired_capacity = 1, và việc tăng giảm số lượng máy
-  đang được quản lý chủ động thông qua script cloud-dev.ps1 hoặc lệnh CLI, chưa cấu hình gắn CloudWatch Alarm tự động kích hoạt scale-out.
 -4.3: 
 PS D:\TransvidCloud> curl.exe -I https://vbeeaistt.com/media/prj_scale_demo/vid_scale_3/hls/720p/seg_000.ts
 HTTP/1.1 200 OK

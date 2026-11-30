@@ -1,8 +1,13 @@
 ﻿param (
     [int]$Count = 20,
-    [string]$Profile = "tvc-dev",
+    [string]$Profile = "",
     [string]$Region = "ap-southeast-1"
 )
+
+$ProfileArgs = @()
+if ($Profile -and $Profile -ne "") {
+    $ProfileArgs = @("--profile", $Profile)
+}
 
 $QueueUrl  = "https://sqs.ap-southeast-1.amazonaws.com/060245183757/tvc-dev-jobs"
 $InputKey  = "benchmark/sample-10s-720p.mp4"
@@ -15,10 +20,10 @@ Write-Host "==================================================" -ForegroundColor
 
 # 1. Kiểm tra video mẫu trên S3
 Write-Host "[1/2] Kiểm tra video mẫu trên S3 Input..." -ForegroundColor Yellow
-$s3Check = aws s3 ls "s3://tvc-dev-input-060245183757/$InputKey" --profile $Profile 2>$null
+$s3Check = aws s3 ls "s3://tvc-dev-input-060245183757/$InputKey" @ProfileArgs 2>$null
 if (-not $s3Check) {
     Write-Host "Chưa có video trên S3. Đang tải worker/testdata/sample-10s-720p.mp4 lên..." -ForegroundColor Yellow
-    aws s3 cp "worker/testdata/sample-10s-720p.mp4" "s3://tvc-dev-input-060245183757/$InputKey" --profile $Profile
+    aws s3 cp "worker/testdata/sample-10s-720p.mp4" "s3://tvc-dev-input-060245183757/$InputKey" @ProfileArgs
 } else {
     Write-Host "Video mẫu đã tồn tại trên S3: $InputKey" -ForegroundColor Green
 }
@@ -54,14 +59,14 @@ for ($i = 1; $i -le $Count; $i++) {
     $tempItemFile = [System.IO.Path]::GetTempFileName()
     [System.IO.File]::WriteAllText($tempItemFile, $itemJson, $utf8NoBom)
     $fileUriItem = "file://" + $tempItemFile.Replace('\', '/')
-    aws dynamodb put-item --table-name $Table --item $fileUriItem --profile $Profile > $null
+    aws dynamodb put-item --table-name $Table --item $fileUriItem @ProfileArgs > $null
     Remove-Item $tempItemFile -Force -ErrorAction SilentlyContinue
     
     # Gửi SQS Message qua file tạm UTF-8 không có BOM
     $tempBodyFile = [System.IO.Path]::GetTempFileName()
     [System.IO.File]::WriteAllText($tempBodyFile, $bodyJson, $utf8NoBom)
     $fileUriBody = "file://" + $tempBodyFile.Replace('\', '/')
-    aws sqs send-message --queue-url $QueueUrl --message-body $fileUriBody --profile $Profile > $null
+    aws sqs send-message --queue-url $QueueUrl --message-body $fileUriBody @ProfileArgs > $null
     Remove-Item $tempBodyFile -Force -ErrorAction SilentlyContinue
     
     Write-Host "  -> [$i/$Count] Đã đẩy $JobId ($VideoId) thành công." -ForegroundColor Green

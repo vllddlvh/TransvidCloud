@@ -142,6 +142,16 @@ resource "aws_autoscaling_group" "worker" {
     value               = "TransVidCloud"
     propagate_at_launch = true
   }
+  enabled_metrics = [
+    "GroupMinSize",
+    "GroupMaxSize",
+    "GroupDesiredCapacity",
+    "GroupInServiceInstances",
+    "GroupPendingInstances",
+    "GroupStandbyInstances",
+    "GroupTerminatingInstances",
+    "GroupTotalInstances"
+  ]
   lifecycle { ignore_changes = [desired_capacity] }
 }
 
