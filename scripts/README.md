@@ -9,6 +9,7 @@
 | `deploy-api.sh` | Triển khai image API mới lên EC2 qua SSM Run Command |
 | `bump-worker-tag.sh` | Ghi tag image Worker vào SSM Parameter Store, kích hoạt ASG Instance Refresh |
 | `cloud-dev.ps1` | Kiểm tra, bật hoặc hạ tải AWS dev trên Windows; dừng worker qua SSM trước khi gỡ protection |
+| `teardown-aws.ps1` | Quy trình hủy toàn bộ hạ tầng AWS (`dev`/`demo`): hạ tải, làm rỗng S3/ECR, `terraform destroy`, tùy chọn xóa SSM/state bucket và hậu kiểm FinOps |
 
 Yêu cầu: AWS CLI đã đăng nhập (OIDC trên CI, hoặc profile cá nhân khi chạy tay).
 
